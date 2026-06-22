@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Generador Coordenadas ERP v3 - CORREGIDO</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.15);
+            max-width: 800px;
+            width: 100%;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 32px 28px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 28px;
+            margin-bottom: 8px;
+            font-weight: 600;
+        }
+
+        .header .version {
+            font-size: 12px;
+            opacity: 0.8;
+            margin-top: 8px;
+        }
+
+        .content {
+            padding: 32px 28px;
+        }
+
+        .section {
+            margin-bottom: 32px;
+        }
+
+        .section-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: #1a1a1a;
+            margin-bottom: 16px;
+        }
+
+        .upload-area {
+            border: 2px dashed #ddd;
+            border-radius: 8px;
+            padding: 32px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: #fafafa;
+        }
+
+        .upload-area:hover {
+            border-color: #667eea;
+            background: #f0f4ff;
+        }
+
+        .upload-area.drag-over {
+            border-color: #667eea;
+            background: #f0f4ff;
+        }
+
+        .file-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 32px;
+        }
+
+        .file-preview {
+            margin-top: 12px;
+            padding: 10px;
+            background: #e8f5e9;
+            border-radius: 6px;
+            border-left: 4px solid #4caf50;
+            font-size: 13px;
+            color: #2e7d32;
+            display: none;
+        }
+
+        .file-preview.show {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        input[type="file"] {
+            display: none;
+        }
+
+        .info-box {
+            background: #e3f2fd;
+            border-left: 4px solid #2196f3;
+            padding: 16px;
+            border-radius: 6px;
+            margin-bottom: 24px;
+            font-size: 13px;
+            color: #1565c0;
+            line-height: 1.6;
+        }
+
+        .error-box {
+            background: #ffebee;
+            border-left: 4px solid #f44336;
+            padding: 16px;
+            border-radius: 6px;
+            margin-bottom: 24px;
+            font-size: 13px;
+            color: #c62828;
+            display: none;
+        }
+
+        .error-box.show {
+            display: block;
+        }
+
+        .success-box {
+            background: #e8f5e9;
+            border-left: 4px solid #4caf50;
+            padding: 16px;
+            border-radius: 6px;
+            margin-bottom: 24px;
+            font-size: 13px;
+            color: #2e7d32;
+            display: none;
+        }
+
+        .success-box.show {
+            display: block;
+        }
+
+        .results {
+            background: #f9f9f9;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 24px;
+            display: none;
+        }
+
+        .results.show {
+            display: block;
+        }
+
+        .result-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 12px 0;
+            border-bottom: 1px solid #eee;
+        }
+
+        .result-item:last-child {
+            border-bottom: none;
+        }
+
+        .result-label {
+            color: #666;
+            font-size: 14px;
+        }
+
+        .result-value {
+            font-weight: 600;
+            font-size: 16px;
+            color: #1a1a1a;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 12px;
+            margin-top: 16px;
+        }
+
+        th {
+            background: #667eea;
+            color: white;
+            padding: 10px 8px;
+            text-align: left;
+            font-weight: 600;
+        }
+
+        td {
+            padding: 8px;
+            border-bottom: 1px solid #eee;
+        }
+
+        button {
+            padding: 12px 28px;
+            font-size: 14px;
+            font-weight: 600;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            transition: all 0.3s;
+        }
+
+        button:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.5);
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .button-group {
+            text-align: center;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+        }
+
+        .spinner {
+            width: 30px;
+            height: 30px;
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            margin: 0 auto 12px;
+            animation: spin 0.8s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📍 Generador de Coordenadas ERP</h1>
+            <p>Procesa checkin + relevamiento → TXT para Sigma</p>
+            <div class="version">✓ v3 - CORREGIDO (FCALLE sin números)</div>
+        </div>
+
+        <div class="content">
+            <div class="info-box">
+                <strong>✓ CORRECCIÓN APLICADA:</strong> El campo FCALLE ahora contiene SOLO el nombre de la calle, sin números. Los números van SOLO en FALTURA.
+            </div>
+
+            <div class="error-box" id="errorBox"></div>
+            <div class="success-box" id="successBox"></div>
+
+            <div class="section">
+                <div class="section-title">1️⃣ Carga tus archivos</div>
+                <div class="file-row">
+                    <div>
+                        <label style="font-size: 12px; color: #666; font-weight: 600; display: block; margin-bottom: 8px;">Checkin/Checkout (.xlsx)</label>
+                        <div class="upload-area" onclick="document.getElementById('fileCheckout').click()">
+                            <div style="font-size: 24px; margin-bottom: 8px;">📂</div>
+                            <div style="color: #666; font-size: 14px;">Haz clic o arrastra</div>
+                        </div>
+                        <div class="file-preview" id="previewCheckout">
+                            <span id="checkoutName">✓ Cargado</span>
+                            <span onclick="removeFile('checkout')" style="cursor: pointer; color: #c62828;">✕</span>
+                        </div>
+                        <input type="file" id="fileCheckout" accept=".xlsx" />
+                    </div>
+
+                    <div>
+                        <label style="font-size: 12px; color: #666; font-weight: 600; display: block; margin-bottom: 8px;">Relevamiento (.csv)</label>
+                        <div class="upload-area" onclick="document.getElementById('fileRelevamiento').click()">
+                            <div style="font-size: 24px; margin-bottom: 8px;">📂</div>
+                            <div style="color: #666; font-size: 14px;">Haz clic o arrastra</div>
+                        </div>
+                        <div class="file-preview" id="previewRelevamiento">
+                            <span id="relenamientoName">✓ Cargado</span>
+                            <span onclick="removeFile('relevamiento')" style="cursor: pointer; color: #c62828;">✕</span>
+                        </div>
+                        <input type="file" id="fileRelevamiento" accept=".csv" />
+                    </div>
+                </div>
+            </div>
+
+            <div class="section">
+                <div class="section-title">2️⃣ Procesamiento</div>
+
+                <div class="loading" id="loading">
+                    <div class="spinner"></div>
+                    <div>Procesando archivos...</div>
+                </div>
+
+                <div class="results" id="results">
+                    <div class="result-item">
+                        <span class="result-label">Checkin inválido:</span>
+                        <span class="result-value" id="resultInvalid">0</span>
+                    </div>
+                    <div class="result-item">
+                        <span class="result-label">Relevamiento:</span>
+                        <span class="result-value" id="resultRelevamiento">0</span>
+                    </div>
+                    <div class="result-item">
+                        <span class="result-label">Coincidencias:</span>
+                        <span class="result-value" id="resultMatches">0</span>
+                    </div>
+                    <div class="result-item">
+                        <span class="result-label">PDV únicos:</span>
+                        <span class="result-value" style="color: #27ae60;" id="resultUnique">0</span>
+                    </div>
+                </div>
+
+                <table id="tablePreview" style="display: none;">
+                    <thead>
+                        <tr>
+                            <th>Código</th>
+                            <th>Cliente</th>
+                            <th>Calle</th>
+                            <th>Altura</th>
+                            <th>Localidad</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tableBody"></tbody>
+                </table>
+            </div>
+
+            <div class="section">
+                <div class="section-title">3️⃣ Descarga</div>
+                <div class="button-group">
+                    <button id="btnDescargar" onclick="descargarTxt()" disabled>
+                        ⬇️ Descargar TXT para ERP
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
+
+    <script>
+        let datos = { checkout: null, relevamiento: null, final: null };
+
+        // Setup drag & drop
+        setupDragDrop('fileCheckout', cargarCheckout);
+        setupDragDrop('fileRelevamiento', cargarRelevamiento);
+
+        document.getElementById('fileCheckout').addEventListener('change', cargarCheckout);
+        document.getElementById('fileRelevamiento').addEventListener('change', cargarRelevamiento);
+
+        function setupDragDrop(inputId, callback) {
+            const input = document.getElementById(inputId);
+            input.parentElement.addEventListener('dragover', e => {
+                e.preventDefault();
+                input.parentElement.parentElement.classList.add('drag-over');
+            });
+            input.parentElement.addEventListener('dragleave', e => {
+                input.parentElement.parentElement.classList.remove('drag-over');
+            });
+            input.parentElement.addEventListener('drop', e => {
+                e.preventDefault();
+                input.parentElement.parentElement.classList.remove('drag-over');
+                if (e.dataTransfer.files.length) {
+                    input.files = e.dataTransfer.files;
+                    callback();
+                }
+            });
+        }
+
+        function cargarCheckout() {
+            const file = document.getElementById('fileCheckout').files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    setTimeout(() => {
+                        if (typeof XLSX === 'undefined') {
+                            mostrarError('Esperando librerías... intenta de nuevo.');
+                            return;
+                        }
+                        const wb = XLSX.read(e.target.result, { type: 'array' });
+                        datos.checkout = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]]);
+                        document.getElementById('previewCheckout').classList.add('show');
+                        document.getElementById('checkoutName').textContent = '✓ ' + file.name;
+                        procesarSiListo();
+                    }, 500);
+                } catch (err) {
+                    mostrarError('Error XLSX: ' + err.message);
+                }
+            };
+            reader.readAsArrayBuffer(file);
+        }
+
+        function cargarRelevamiento() {
+            const file = document.getElementById('fileRelevamiento').files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    setTimeout(() => {
+                        if (typeof Papa === 'undefined') {
+                            mostrarError('Esperando librerías... intenta de nuevo.');
+                            return;
+                        }
+                        Papa.parse(e.target.result, {
+                            header: true,
+                            delimiter: ';',
+                            skipEmptyLines: true,
+                            complete: (results) => {
+                                datos.relevamiento = results.data;
+                                document.getElementById('previewRelevamiento').classList.add('show');
+                                document.getElementById('relenamientoName').textContent = '✓ ' + file.name;
+                                procesarSiListo();
+                            }
+                        });
+                    }, 500);
+                } catch (err) {
+                    mostrarError('Error CSV: ' + err.message);
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        function removeFile(tipo) {
+            if (tipo === 'checkout') {
+                document.getElementById('fileCheckout').value = '';
+                document.getElementById('previewCheckout').classList.remove('show');
+                datos.checkout = null;
+            } else {
+                document.getElementById('fileRelevamiento').value = '';
+                document.getElementById('previewRelevamiento').classList.remove('show');
+                datos.relevamiento = null;
+            }
+            limpiar();
+        }
+
+        function limpiar() {
+            document.getElementById('results').classList.remove('show');
+            document.getElementById('tablePreview').style.display = 'none';
+            document.getElementById('btnDescargar').disabled = true;
+            document.getElementById('errorBox').classList.remove('show');
+            document.getElementById('successBox').classList.remove('show');
+        }
+
+        function mostrarError(msg) {
+            document.getElementById('errorBox').textContent = '❌ ' + msg;
+            document.getElementById('errorBox').classList.add('show');
+        }
+
+        function mostrarExito(msg) {
+            document.getElementById('successBox').textContent = '✓ ' + msg;
+            document.getElementById('successBox').classList.add('show');
+        }
+
+        function procesarSiListo() {
+            if (!datos.checkout || !datos.relevamiento) return;
+
+            document.getElementById('loading').style.display = 'block';
+            setTimeout(() => {
+                try {
+                    procesar();
+                } catch (err) {
+                    mostrarError(err.message);
+                }
+                document.getElementById('loading').style.display = 'none';
+            }, 300);
+        }
+
+        function procesar() {
+            // Cruzar datos
+            const checkoutMap = {};
+            datos.checkout.forEach(row => {
+                const codigo = String(row.Codigo || '').trim();
+                if (codigo && row['Es Valido'] === 'NO' && !checkoutMap[codigo]) {
+                    checkoutMap[codigo] = row;
+                }
+            });
+
+            const relevamientoMap = {};
+            datos.relevamiento.forEach(row => {
+                const codigo = String(row.CodigoPDV || '').trim();
+                if (codigo && !relevamientoMap[codigo]) {
+                    relevamientoMap[codigo] = row;
+                }
+            });
+
+            const resultados = [];
+            Object.keys(checkoutMap).forEach(codigo => {
+                if (relevamientoMap[codigo]) {
+                    resultados.push({
+                        codigo,
+                        checkout: checkoutMap[codigo],
+                        relevamiento: relevamientoMap[codigo]
+                    });
+                }
+            });
+
+            if (resultados.length === 0) {
+                mostrarError('No hay coincidencias entre checkin inválido y relevamiento');
+                return;
+            }
+
+            // Procesar resultados
+            datos.final = resultados.map(r => {
+                const coords = String(r.relevamiento['COORDENADAS SATELITALES'] || '').split(';');
+                const lat = coords[0] ? String(parseFloat(coords[0])).replace('.', ',') : '';
+                const lon = coords[1] ? String(parseFloat(coords[1])).replace('.', ',') : '';
+
+                let direccion = String(r.relevamiento['Direccion'] || '');
+                direccion = direccion.split('(')[0].trim();
+
+                // LÓGICA CORREGIDA: Buscar el ÚLTIMO número (altura)
+                const matches = [...direccion.matchAll(/\b(\d+)\b/g)];
+                let calle = direccion;
+                let altura = '';
+
+                if (matches.length > 0) {
+                    const ultimo = matches[matches.length - 1];
+                    altura = ultimo[1];
+                    const start = ultimo.index;
+                    const end = ultimo.index + altura.length;
+                    calle = (direccion.substring(0, start) + direccion.substring(end)).trim();
+                    calle = calle.replace(/\s+/g, ' ').trim();
+                }
+
+                return {
+                    codigo: r.codigo,
+                    cliente: r.checkout['Cliente'] || '',
+                    calle: calle,
+                    altura: altura,
+                    localidad: r.relevamiento['Localidad'] || '',
+                    lat: lat,
+                    lon: lon
+                };
+            });
+
+            // Mostrar resultados
+            document.getElementById('resultInvalid').textContent = Object.keys(checkoutMap).length;
+            document.getElementById('resultRelevamiento').textContent = Object.keys(relevamientoMap).length;
+            document.getElementById('resultMatches').textContent = resultados.length;
+            document.getElementById('resultUnique').textContent = datos.final.length;
+
+            // Tabla
+            const tbody = document.getElementById('tableBody');
+            tbody.innerHTML = datos.final.slice(0, 10).map(d => `
+                <tr>
+                    <td>${d.codigo}</td>
+                    <td>${d.cliente.substring(0, 20)}</td>
+                    <td>${d.calle}</td>
+                    <td>${d.altura}</td>
+                    <td>${d.localidad}</td>
+                </tr>
+            `).join('');
+
+            document.getElementById('tablePreview').style.display = 'table';
+            document.getElementById('results').classList.add('show');
+            document.getElementById('btnDescargar').disabled = false;
+            mostrarExito(`✓ ${datos.final.length} registros procesados correctamente`);
+        }
+
+        function descargarTxt() {
+            if (!datos.final) return;
+
+            let txt = 'FCODIGO\tFMAPLAT\tFMAPLON\tFCALLE\tFALTURA\tFLOCALI\tFENTREC\n';
+            datos.final.forEach(d => {
+                txt += `${d.codigo}\t${d.lat}\t${d.lon}\t${d.calle}\t${d.altura}\t${d.localidad}\t\n`;
+            });
+
+            const blob = new Blob([txt], { type: 'text/plain; charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `Coordenadas_para_ERP_${new Date().toISOString().split('T')[0]}.txt`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+    </script>
+</body>
+</html>
